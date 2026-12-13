@@ -1,0 +1,14 @@
+.DS_Store
+.cache/
+.modules/
+.build/
+*.app/
+*.iconset/
+*.log
+*.zip
+*.dmg
+probe
+simulate
+.env*
+*.p12
+*.key
