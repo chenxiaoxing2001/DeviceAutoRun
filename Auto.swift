@@ -245,6 +245,14 @@ struct Slot:View {
     }
 }
 struct Panel:View {
+    @State private var login = LoginItem.current.enabled
+    @State private var loginError = ""
+    private func changeLogin(_ value:Bool) {
+        do { try LoginItem.current.set(value) }
+        catch { loginError = error.localizedDescription }
+        login = LoginItem.current.enabled
+    }
+    @AppStorage("hideMenuIcon") var hidden=false
     @ObservedObject var m:Model
     var body:some View {
         VStack(spacing:12){
@@ -267,21 +275,85 @@ struct Panel:View {
                 Spacer()
                 Text("仅请求正常退出，手动打开的应用也会收到退出请求")
             }.font(.caption).foregroundStyle(.secondary)
+            Divider()
+            HStack {
+                Toggle("开机自启",isOn:Binding(get:{login},set:changeLogin))
+                    .toggleStyle(.switch)
+                    .help("下次登录 Mac 时在后台启动，关闭不会中断本次运行")
+                    .onReceive(NotificationCenter.default.publisher(for:NSApplication.didBecomeActiveNotification)){_ in login=LoginItem.current.enabled}
+                    .alert("无法更改开机自启",isPresented:Binding(get:{!loginError.isEmpty},set:{if !$0 {loginError=""}})){
+                        Button("好"){loginError=""}
+                    } message:{ Text(loginError) }
+                Divider().frame(height:18)
+                Toggle("隐藏菜单栏图标",isOn:$hidden).toggleStyle(.switch)
+                Text("关闭窗口后继续运行，双击「自动运行」可重新打开主页。").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button("退出自动运行"){NSApp.terminate(nil)}
+                Text("v" + (Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—"))
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    .help("构建号 " + (Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "—"))
+            }
         }.padding(20).frame(minWidth:1000,minHeight:490)
         .background(LinearGradient(colors:[.cyan.opacity(0.18),.blue.opacity(0.06),.purple.opacity(0.13)],startPoint:.topLeading,endPoint:.bottomTrailing))
     }
 }
-@main struct Auto:App {
-    private let model=Model()
-    @Environment(\.openWindow) var show
-    var body:some Scene {
-        Window("自动运行",id:"main"){Panel(m:model)}.defaultSize(width:1060,height:760).windowStyle(.hiddenTitleBar)
-            .defaultLaunchBehavior(CommandLine.arguments.contains("--login") ? .suppressed : .presented)
-            .restorationBehavior(.disabled)
-        MenuBarExtra("自动运行",systemImage:"bolt.circle"){
-            Button("显示自动运行"){show(id:"main");NSApp.activate(ignoringOtherApps:true)}
-            Divider()
-            Button("退出自动运行"){NSApp.terminate(nil)}
+@MainActor final class Controller:NSObject,NSApplicationDelegate {
+    private var model:Model!
+    private var window:NSWindow?
+    private var item:NSStatusItem?
+    private var observation:NSKeyValueObservation?
+    func applicationDidFinishLaunching(_ notification:Notification){
+        model=Model()
+        observation=UserDefaults.standard.observe(\.hideMenuIcon,options:[.initial,.new]){ [weak self] _,_ in
+            DispatchQueue.main.async { self?.updateMenu() }
         }
+        if !CommandLine.arguments.contains("--login"){present()}
+    }
+    func updateMenu(){
+        if UserDefaults.standard.hideMenuIcon {
+            if let item {NSStatusBar.system.removeStatusItem(item)}
+            item=nil
+        } else if item==nil {
+            let status=NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
+            status.button?.image=NSImage(systemSymbolName:"bolt.circle",accessibilityDescription:"自动运行")
+            let menu=NSMenu()
+            menu.addItem(withTitle:"显示自动运行",action:#selector(present),keyEquivalent:"").target=self
+            menu.addItem(.separator())
+            menu.addItem(withTitle:"退出自动运行",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q").target=NSApp
+            status.menu=menu
+            item=status
+        }
+    }
+    @objc func present(){
+        if window==nil {
+            let w=NSWindow(contentRect:NSMakeRect(0,0,1060,800),styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
+            w.title="自动运行"
+            w.titleVisibility = .hidden
+            w.titlebarAppearsTransparent=true
+            w.isReleasedWhenClosed=false
+            w.contentView=NSHostingView(rootView:Panel(m:model).padding(.top,12))
+            w.setContentSize(NSSize(width:1060,height:800))
+            w.center()
+            window=w
+        }
+        NSApp.activate(ignoringOtherApps:true)
+        if window?.isMiniaturized==true {window?.deminiaturize(nil)}
+        window?.makeKeyAndOrderFront(nil)
+    }
+    func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows flag:Bool)->Bool {
+        present()
+        return false
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {false}
+}
+extension UserDefaults {
+    @objc dynamic var hideMenuIcon:Bool {bool(forKey:"hideMenuIcon")}
+}
+@main struct Auto {
+    @MainActor static func main(){
+        let app=NSApplication.shared
+        let controller=Controller()
+        app.delegate=controller
+        withExtendedLifetime(controller){app.run()}
     }
 }

@@ -1,10 +1,16 @@
-# 自动运行 · DeviceAutoRun
+# 自动运行 · DeviceAutoRun v1.6.0
 
-**[下载 macOS 安装包（DMG）](https://github.com/chenxiaoxing2001/DeviceAutoRun/releases/download/v5/DeviceAutoRun-v5-arm64.dmg)**　·　[ZIP](https://github.com/chenxiaoxing2001/DeviceAutoRun/releases/download/v5/DeviceAutoRun-v5-arm64.zip)　·　[SHA256](https://github.com/chenxiaoxing2001/DeviceAutoRun/releases/download/v5/SHA256SUMS.txt)
+**[下载 macOS 安装包（DMG）](https://github.com/chenxiaoxing2001/DeviceAutoRun/releases/download/v1.6.0/DeviceAutoRun-v1.6.0-arm64.dmg)**　·　[ZIP](https://github.com/chenxiaoxing2001/DeviceAutoRun/releases/download/v1.6.0/DeviceAutoRun-v1.6.0-arm64.zip)　·　[SHA256](https://github.com/chenxiaoxing2001/DeviceAutoRun/releases/download/v1.6.0/SHA256SUMS.txt)
 
 连接声卡时打开调音软件，拔掉声卡后自动退出。自动运行常驻 macOS 菜单栏，最多可同时配置 10 条设备与应用的关联规则。
 
 ![规则设置窗口](Panel.png)
+
+## 1.6.0 更新（构建号 7）
+
+- 在窗口底部开启「开机自启」，下次登录后自动在后台运行。
+- 可独立隐藏菜单栏图标。双击应用即可重新打开窗口，恢复图标或退出程序。
+- 窗口右下角显示版本号，将指针停在版本号上可查看构建号。
 
 ## 设置第一条规则
 
@@ -18,7 +24,7 @@
 
 发行包适用于 **Apple Silicon（arm64）和 macOS 15 或更高版本**。未提供 Intel 二进制包。
 
-打开 DMG 或解压 ZIP，将「自动运行」拖入「应用程序」，再双击打开。首次使用时规则为空。登录启动为可选配置。
+打开 DMG 或解压 ZIP，将「自动运行」拖入「应用程序」，再双击打开。首次使用时规则为空。更新前请先退出旧版，替换原位置的应用，避免保留多个副本。如需迁移路径，先关闭开机自启，在新位置重新开启。
 
 本版仅使用本地临时签名，未经 Apple 公证。若系统阻止打开，请先确认来源和校验值。确认信任后，可在「系统设置 → 隐私与安全性」中选择「仍要打开」。
 
